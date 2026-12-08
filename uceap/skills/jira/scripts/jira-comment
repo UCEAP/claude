@@ -15,7 +15,7 @@
 # Inline: **strong**, *em*, _em_, `code`, ~~strike~~, [text](url). Inline code is
 # literal, so `**this**` stays as written; conversely **`this`** posts as code
 # without the bold, because ADF forbids combining code with any other mark.
-# Bare URLs are linkified by Jira.
+# Bare http(s) URLs are posted as links.
 # Requires env vars: JIRA_EMAIL, JIRA_API_TOKEN, JIRA_BASE_URL, and python3.
 set -euo pipefail
 
