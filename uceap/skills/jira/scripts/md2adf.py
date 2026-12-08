@@ -8,11 +8,14 @@ bullet lists (-, *) with 2-space nesting, ordered lists (1.), pipe tables with
 a |---| delimiter row, thematic breaks (---), and paragraphs. Single newlines
 inside a paragraph become hard breaks.
 
-Inline syntax: `code`, **strong**, *em*, _em_, ~~strike~~ and [text](url).
+Inline syntax: `code`, **strong**, *em*, _em_, ~~strike~~, [text](url) and
+bare http(s) URLs.
 Inline code wins over everything, so `**not bold**` stays literal, and a code
 span inside another mark -- **`ref`** -- keeps the code and drops the bold,
-because ADF forbids combining the code mark with any other. Bare URLs are left
-alone -- Jira's renderer linkifies them.
+because ADF forbids combining the code mark with any other. Bare URLs get a
+link mark: Jira linkifies URLs typed in its editor, but not plain text sent
+through the REST API. Trailing punctuation (a sentence's full stop, a closing
+quote) stays outside the link.
 
 Anything unrecognised is emitted as plain paragraph text rather than dropped.
 """
@@ -32,6 +35,8 @@ INLINE = [
     ("em",     re.compile(r"\*(?=\S)([^*]+?)(?<=\S)\*")),
     ("em_",    re.compile(r"(?<![A-Za-z0-9_])_(?=\S)([^_]+?)(?<=\S)_(?![A-Za-z0-9_])")),
     ("link",   re.compile(r"\[([^\]]*)\]\(([^)\s]+)\)")),
+    # A bare URL ends at whitespace or a bracket, and never on punctuation.
+    ("url",    re.compile(r"https?://[^\s<>()\[\]`]*[^\s<>()\[\]`.,;:!?'\"]")),
 ]
 
 MARK_NAME = {"code": "code", "strong": "strong", "strike": "strike",
@@ -61,7 +66,7 @@ def inline(text, marks=()):
     best = None
     for kind, pattern in INLINE:
         # A mark already in effect is not re-applied (no <strong><strong>).
-        if kind == "link":
+        if kind in ("link", "url"):
             if any(m["type"] == "link" for m in marks):
                 continue
         elif MARK_NAME[kind] in {m["type"] for m in marks}:
@@ -81,6 +86,11 @@ def inline(text, marks=()):
         mark = {"type": "link", "attrs": {"href": match.group(2)}}
         label = match.group(1) or match.group(2)
         nodes += inline(label, tuple(marks) + (mark,))
+    elif kind == "url":
+        # The URL is its own label, taken literally: its underscores and
+        # asterisks are part of the address, not emphasis.
+        mark = {"type": "link", "attrs": {"href": match.group(0)}}
+        nodes.append(text_node(match.group(0), tuple(marks) + (mark,)))
     elif kind == "code":
         # Code spans are literal: no further inline parsing, no hard breaks.
         nodes.append(text_node(match.group(1),
