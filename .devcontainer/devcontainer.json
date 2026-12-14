@@ -7,11 +7,12 @@
     "WORKSPACE_FOLDER": "${containerWorkspaceFolder}",
     // Inherit (optional) Atuin key and password from local environment to setup sync.
     "ATUIN_KEY": "${localEnv:ATUIN_KEY}",
-    "ATUIN_PASSWORD": "${localEnv:ATUIN_PASSWORD}",
-    // Codespaces sets GITHUB_TOKEN, and github-cli respects that but prioritizes GH_TOKEN.
-    // So we can have one config that works with GITHUB_TOKEN on Codespaces and GH_TOKEN locally.
-    "GH_TOKEN": "${localEnv:GH_TOKEN}"
+    "ATUIN_PASSWORD": "${localEnv:ATUIN_PASSWORD}"
   },
+  // Keep the in-container `gh auth login` across rebuilds (see README).
+  "mounts": [
+    "source=claude-gh-config,target=/home/vscode/.config/gh,type=volume"
+  ],
   // GitHub Codespaces secrets
   "secrets": {
     "ATUIN_KEY": {
